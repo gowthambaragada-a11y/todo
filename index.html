@@ -1,0 +1,86 @@
+import React, { useState, useEffect } from 'react';
+import './TodoList.css'; // Optional: for styling
+
+export default function TodoList() {
+  // 1. Initialize state. We use a function inside useState so it only 
+  // reads from localStorage once on the initial component mount.
+  const [tasks, setTasks] = useState(() => {
+    const savedTasks = localStorage.getItem('react-tasks');
+    return savedTasks ? JSON.parse(savedTasks) : [];
+  });
+  
+  const [inputValue, setInputValue] = useState('');
+
+  // 2. Sync tasks to LocalStorage whenever the 'tasks' array changes
+  useEffect(() => {
+    localStorage.setItem('react-tasks', JSON.stringify(tasks));
+  }, [tasks]);
+
+  // 3. Add a new task
+  const handleAddTask = (e) => {
+    e.preventDefault(); // Stop form submission from refreshing the page
+    if (!inputValue.trim()) return;
+
+    const newTask = {
+      id: crypto.randomUUID(), // Generates a unique secure ID string
+      text: inputValue.trim(),
+      completed: false,
+    };
+
+    setTasks([...tasks, newTask]);
+    setInputValue(''); // Clear input
+  };
+
+  // 4. Toggle completion status
+  const toggleTask = (id) => {
+    setTasks(
+      tasks.map((task) =>
+        task.id === id ? { ...task, completed: !task.completed } : task
+      )
+    );
+  };
+
+  // 5. Delete a task
+  const deleteTask = (id) => {
+    setTasks(tasks.filter((task) => task.id !== id));
+  };
+
+  return (
+    <div className="todo-container">
+      <h2>React To-Do List</h2>
+      
+      <form onSubmit={handleAddTask} className="todo-form">
+        <input
+          type="text"
+          placeholder="What needs to be done?"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+        />
+        <button type="submit">Add</button>
+      </form>
+
+      <ul className="todo-list">
+        {tasks.map((task) => (
+          <li 
+            key={task.id} 
+            className={task.completed ? 'completed' : ''}
+            onClick={() => toggleTask(task.id)}
+          >
+            <span>{task.text}</span>
+            <button 
+              className="delete-btn" 
+              onClick={(e) => {
+                e.stopPropagation(); // Prevents the click from triggering toggleTask
+                deleteTask(task.id);
+              }}
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+      
+      {tasks.length === 0 && <p className="empty-state">No tasks yet. Enjoy your day!</p>}
+    </div>
+  );
+}
